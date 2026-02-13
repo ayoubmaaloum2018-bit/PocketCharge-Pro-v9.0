@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" id="htmlTag">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PocketCharge Pro v9.0</title>
+    <link rel="icon" href="https://img.icons8.com/fluency/48/lightning-bolt.png" type="image/png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a; --card: #1e293b; --accent: #38bdf8;
+            --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+            --text: #f1f5f9; --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; transition: all 0.2s ease; }
+        body { background-color: var(--bg); color: var(--text); margin: 0; padding: 15px; display: flex; justify-content: center; overflow-x: hidden; }
+        
+        /* Language Support */
+        [dir="rtl"] { text-align: right; }
+        [dir="ltr"] { text-align: left; }
+
+        .app-container { width: 100%; max-width: 420px; }
+
+        /* Header & Lang Toggle */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-lang { background: var(--accent); color: var(--bg); border: none; padding: 6px 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px; }
+        .logo { font-weight: 800; font-size: 18px; color: var(--accent); }
+
+        /* Profit Card */
+        .gain-card { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid rgba(56,189,248,0.2); padding: 15px; border-radius: 20px; text-align: center; margin-bottom: 15px; position: relative; box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .gain-card small { color: var(--text-dim); display: block; font-size: 10px; margin-bottom: 5px; }
+        .gain-card h2 { margin: 0; font-size: 24px; color: var(--success); }
+        .privacy-ico { position: absolute; top: 10px; right: 10px; cursor: pointer; filter: grayscale(1); opacity: 0.5; }
+
+        /* Balance Display */
+        .balance-main { background: var(--card); border-radius: 20px; padding: 20px; text-align: center; margin-bottom: 15px; border-bottom: 4px solid var(--accent); }
+        .balance-main span { font-size: 11px; color: var(--text-dim); font-weight: bold; }
+        .balance-main div { font-size: 32px; font-weight: 800; margin-top: 5px; color: var(--text); }
+
+        /* Input Controls */
+        .card-box { background: var(--card); padding: 15px; border-radius: 18px; margin-bottom: 10px; border: 1px solid rgba(255,255,255,0.05); }
+        .card-box label { font-size: 11px; color: var(--text-dim); display: block; margin-bottom: 8px; font-weight: 600; }
+        input { width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: white; padding: 12px; font-size: 18px; text-align: center; outline: none; }
+        input:focus { border-color: var(--accent); }
+
+        .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 15px 0; }
+        .btn-val { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 12px; border-radius: 12px; font-weight: bold; cursor: pointer; }
+        .btn-val:hover { background: var(--accent); color: var(--bg); }
+
+        .btn-primary { width: 100%; padding: 18px; background: var(--success); border: none; border-radius: 15px; color: white; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 15px rgba(16,185,129,0.3); }
+        .btn-primary:active { transform: scale(0.98); }
+
+        /* Analytics Chart */
+        .chart-section { background: var(--card); border-radius: 20px; padding: 15px; margin: 20px 0; height: 220px; }
+
+        /* Operation History */
+        .history-list { background: var(--card); border-radius: 20px; overflow: hidden; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 12px; text-align: center; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.03); }
+        
+        .footer-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; padding-bottom: 30px; }
+        .btn-tool { background: #334155; border: none; color: white; padding: 12px; border-radius: 12px; font-size: 11px; font-weight: 600; cursor: pointer; }
+
+        /* State Alerts */
+        .low-alert { background: var(--danger) !important; color: white !important; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0.8; } }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="top-bar">
+        <div class="logo">⚡ PocketCharge</div>
+        <button class="btn-lang" onclick="toggleLang()" id="langBtn">العربية</button>
+    </div>
+
+    <div class="gain-card">
+        <div class="privacy-ico" onclick="togglePrivacy()" id="pIco">👁️</div>
+        <small id="txt-cumul-label">Bénéfice Net Cumulé</small>
+        <h2 id="totalCumul">0.00 DHS</h2>
+    </div>
+
+    <div class="balance-main" id="balBox">
+        <span id="txt-bal-label">SOLDE SIM ACTUEL</span>
+        <div id="remAmount">0.00 DHS</div>
+    </div>
+
+    <div class="card-box">
+        <label id="txt-init-label">Solde de départ (Matin)</label>
+        <input type="number" id="init" placeholder="0.00" oninput="save();calc();">
+    </div>
+
+    <div class="btn-grid">
+        <button class="btn-val" onclick="set(5)">5</button>
+        <button class="btn-val" onclick="set(10)">10</button>
+        <button class="btn-val" onclick="set(20)">20</button>
+        <button class="btn-val" onclick="set(30)">30</button>
+        <button class="btn-val" onclick="set(50)">50</button>
+        <button class="btn-val" onclick="set(100)">100</button>
+    </div>
+
+    <div class="card-box" style="background: rgba(56,189,248,0.05);">
+        <label id="txt-amt-label">Montant de la recharge</label>
+        <input type="number" id="amt" placeholder="0.00">
+    </div>
+    <button class="btn-primary" onclick="add()" id="txt-btn-add">Valider la Recharge ✓</button>
+
+    <div class="chart-section">
+        <canvas id="myChart"></canvas>
+    </div>
+
+    <div class="history-list">
+        <table>
+            <tbody id="listBody"></tbody>
+        </table>
+    </div>
+
+    <div class="footer-tools">
+        <button class="btn-tool" onclick="exportExcel()" id="txt-export">📊 EXCEL</button>
+        <button class="btn-tool" style="background: var(--warning); color: #000;" onclick="resetDay()" id="txt-close">🔄 FIN DE JOUR</button>
+    </div>
+</div>
+
+<script>
+    // --- Data & Language ---
+    let lang = localStorage.getItem('pc_lang') || 'fr';
+    let data = JSON.parse(localStorage.getItem('pc_v9_data')) || [];
+    let cumul = parseFloat(localStorage.getItem('pc_v9_cumul')) || 0;
+    let privacy = localStorage.getItem('pc_v9_priv') === 'true';
+    let chartInstance = null;
+
+    const translations = {
+        fr: {
+            langBtn: "العربية", dir: "ltr",
+            cumulLabel: "Bénéfice Net Cumulé",
+            balLabel: "SOLDE SIM ACTUEL",
+            initLabel: "Solde de départ (Matin)",
+            amtLabel: "Montant de la recharge",
+            btnAdd: "Valider la Recharge ✓",
+            export: "📊 EXCEL",
+            close: "🔄 FIN DE JOUR",
+            msgLow: "Solde insuffisant !",
+            msgConfirmClose: "Clôturer la journée ? Le reste sera reporté à demain.",
+            msgDel: "Supprimer ?",
+            historyEmpty: "Aucune opération"
+        },
+        ar: {
+            langBtn: "Français", dir: "rtl",
+            cumulLabel: "إجمالي الأرباح المتراكمة",
+            balLabel: "رصيد الشريحة المتبقي",
+            initLabel: "رصيد بداية اليوم",
+            amtLabel: "مبلغ التعبئة",
+            btnAdd: "تأكيد العملية ✓",
+            export: "📊 تقرير إكسل",
+            close: "🔄 إغلاق اليوم وترحيل الرصيد",
+            msgLow: "الرصيد غير كافٍ!",
+            msgConfirmClose: "هل تريد إغلاق اليوم؟ سيتم ترحيل الرصيد المتبقي لغدٍ.",
+            msgDel: "حذف العملية؟",
+            historyEmpty: "لا توجد عمليات"
+        }
+    };
+
+    // --- Core Functions ---
+    function updateUI() {
+        const t = translations[lang];
+        document.getElementById('htmlTag').dir = t.dir;
+        document.getElementById('langBtn').innerText = t.langBtn;
+        document.getElementById('txt-cumul-label').innerText = t.cumulLabel;
+        document.getElementById('txt-bal-label').innerText = t.balLabel;
+        document.getElementById('txt-init-label').innerText = t.initLabel;
+        document.getElementById('txt-amt-label').innerText = t.amtLabel;
+        document.getElementById('txt-btn-add').innerText = t.btnAdd;
+        document.getElementById('txt-export').innerText = t.export;
+        document.getElementById('txt-close').innerText = t.close;
+        calc();
+    }
+
+    function toggleLang() { lang = lang === 'fr' ? 'ar' : 'fr'; localStorage.setItem('pc_lang', lang); updateUI(); }
+    function togglePrivacy() { privacy = !privacy; localStorage.setItem('pc_v9_priv', privacy); calc(); }
+    function set(v) { document.getElementById('amt').value = v; }
+    function save() { 
+        localStorage.setItem('pc_v9_data', JSON.stringify(data)); 
+        localStorage.setItem('pc_v9_init', document.getElementById('init').value); 
+        localStorage.setItem('pc_v9_cumul', cumul); 
+    }
+
+    function add() {
+        const val = parseFloat(document.getElementById('amt').value);
+        const init = parseFloat(document.getElementById('init').value) || 0;
+        const currentSales = data.reduce((s, i) => s + i.a, 0);
+        
+        if (!val || val <= 0) return;
+        if (val > (init - currentSales)) { alert(translations[lang].msgLow); return; }
+
+        data.unshift({id: Date.now(), a: val, t: new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})});
+        document.getElementById('amt').value = "";
+        save(); calc();
+    }
+
+    function calc() {
+        const init = parseFloat(document.getElementById('init').value) || 0;
+        let totalSales = 0;
+        const body = document.getElementById('listBody');
+        body.innerHTML = "";
+
+        data.forEach(item => {
+            totalSales += item.a;
+            body.innerHTML += `<tr>
+                <td><b>${item.a} DHS</b></td>
+                <td style="color:var(--text-dim)">${item.t}</td>
+                <td><button style="border:none;background:none;color:var(--danger);font-weight:bold" onclick="del(${item.id})">✕</button></td>
+            </tr>`;
+        });
+
+        const remaining = init - totalSales;
+        document.getElementById('totalCumul').innerText = privacy ? "**** DHS" : cumul.toFixed(2) + " DHS";
+        document.getElementById('remAmount').innerText = remaining.toFixed(2) + " DHS";
+        document.getElementById('pIco').innerText = privacy ? "🔒" : "👁️";
+
+        // Alert low balance
+        const box = document.getElementById('balBox');
+        if (remaining < 50 && init > 0) box.classList.add('low-alert');
+        else box.classList.remove('low-alert');
+
+        updateChart();
+    }
+
+    function resetDay() {
+        if(data.length === 0) return;
+        if(confirm(translations[lang].msgConfirmClose)) {
+            const init = parseFloat(document.getElementById('init').value) || 0;
+            const sales = data.reduce((s, i) => s + i.a, 0);
+            cumul += (sales * 0.065);
+            const reportBalance = init - sales; // ترحيل الرصيد المتبقي
+            
+            data = [];
+            document.getElementById('init').value = reportBalance.toFixed(2);
+            save(); calc();
+        }
+    }
+
+    function updateChart() {
+        const ctx = document.getElementById('myChart').getContext('2d');
+        const map = {};
+        data.forEach(i => map[i.a] = (map[i.a] || 0) + 1);
+        
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(map).map(k => k + " DHS"),
+                datasets: [{ data: Object.values(map), backgroundColor: ['#38bdf8', '#10b981', '#f59e0b', '#ef4444', '#a855f7'], borderWidth: 0 }]
+            },
+            options: { maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: '#94a3b8' } } } }
+        });
+    }
+
+    function del(id) { if(confirm(translations[lang].msgDel)) { data = data.filter(i => i.id !== id); save(); calc(); } }
+    
+    function exportExcel() {
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Journal");
+        XLSX.writeFile(wb, "Rapport_PocketCharge.xlsx");
+    }
+
+    // Init
+    document.getElementById('init').value = localStorage.getItem('pc_v9_init') || "";
+    updateUI();
+</script>
+</body>
+</html>
